@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Для тебя</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#glow{filter:blur(9px);opacity:.55}
+p{position:fixed;left:0;right:0;bottom:calc(9% + env(safe-area-inset-bottom));margin:0;text-align:center;color:#ffd3e2;font:italic 28px Georgia,serif;opacity:0;transition:opacity 2s}
+p.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="glow"></canvas><canvas id="c"></canvas>
+<p id="t">для тебя ❤️</p>
+<script>
+const TEXT = "я люблю тебя ";   // слова внутри цветка
+const BLOOM_SECONDS = 6;        // за сколько раскрывается
+
+const c = document.getElementById('c'), g = c.getContext('2d');
+const glow = document.getElementById('glow'), gg = glow.getContext('2d');
+let W, H, cw, ch, cols, rows, depth, color;
+
+function resize(){
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  for (const x of [c, glow]) { x.width = W*d; x.height = H*d; x.getContext('2d').setTransform(d,0,0,d,0,0); }
+  cw = Math.min(W, H*0.7) / 76; ch = cw*1.45;
+  cols = Math.ceil(W/cw); rows = Math.ceil(H/ch);
+  depth = new Float32Array(cols*rows); color = new Array(cols*rows);
+}
+addEventListener('resize', resize); resize();
+
+const mix = (a,b,t) => a + (b-a)*t;
+const ease = t => t*t*(3-2*t);
+
+// слои лепестков: количество, длина, наклон (бутон → цветок), изгиб, ширина
+const LAYERS = [
+  [3, .50, .05, .15, -.6, -.45, 1.25],
+  [4, .66, .09, .35, -.55,-.20, 1.05],
+  [5, .82, .13, .60, -.5,  .10, .88],
+  [6, .98, .18, .90, -.4,  .35, .73],
+  [7,1.10, .24,1.18, -.3,  .55, .62]
+];
+
+function draw(bloom, spin){
+  depth.fill(-99); color.fill(null);
+  const s = Math.min(W, H*0.75) * 0.41, cy = H*.42;
+  const size = s * mix(.6, 1, bloom);
+  const pc = Math.cos(.95), ps = Math.sin(.95);
+  const put = (px, py, z, id, h, sat, l) => {
+    const col = Math.floor(px/cw), row = Math.floor(py/ch);
+    if (col<0 || col>=cols || row<0 || row>=rows) return;
+    const i = row*cols + col;
+    if (z <= depth[i]) return;
+    depth[i] = z; color[i] = [h, sat, l, id];
+  };
+
+  // стебель и листья
+  const grow = ease(Math.min(1, bloom*1.6));
+  const stemX = t => W/2 + Math.sin(t*2.6)*s*.09;
+  for (let k=0; k<=200; k++){
+    const t = k/200*grow;
+    for (let j=-3; j<=3; j++) put(stemX(t) + j*s*.011, cy + t*s*1.9, -50, 100, 125, 55, 30 - j*4);
+  }
+  [[.62,-1,101],[.76,1,102]].forEach(([at, side, id]) => {
+    const g2 = ease(Math.max(0, Math.min(1, bloom*2 - at)));
+    const x0 = stemX(at), y0 = cy + at*s*1.9;
+    for (let k=0; k<=90; k++){
+      const u = k/90, half = Math.sin(Math.PI*Math.pow(u,.8))*s*.2*g2;
+      for (let j=-24; j<=24; j++){
+        const v = j/24;
+        put(x0 + side*u*s*.8*g2, y0 - Math.sin(u*2.2)*s*.25*g2 + v*half,
+            -40, id, 130, 60, Math.abs(j)<2 ? 52 : 22 + u*14 - v*8);
+      }
+    }
+  });
+
+  // лепестки
+  let petal = 0;
+  LAYERS.forEach(([n, len, t0, t1, c0, c1, spread], L) => {
+    const b = ease(Math.min(1, Math.max(0, bloom*1.5 - (4-L)*.12)));
+    const tilt = mix(t0,t1,b), curl = mix(c0,c1,b);
+    for (let i=0; i<n; i++){
+      const phi = 6.283*i/n + L*.9;
+      petal++;
+      let r = .03 + L*.012, y = L*-.025;
+      for (let k=0; k<=48; k++){
+        const u = k/48, a = tilt + curl*u*u;
+        r += Math.sin(a)*len/48; y += Math.cos(a)*len/48;
+        const half = spread * Math.pow(Math.sin(.25 + u*2.35), .6);
+        for (let j=-30; j<=30; j++){
+          const v = j/30, az = phi + v*half + spin;
+          const rr = r*(1 - .12*v*v*v*v), yy = y - .1*u*v*v*v*v - .35;
+          const x = Math.cos(az)*rr, z = Math.sin(az)*rr;
+          const side = .5 + .5*Math.cos(az - 2.4);
+          put(W/2 + x*size, cy - (yy*pc - z*ps)*size, yy*ps + z*pc, petal,
+              342, 82, 14 + u*u*40 + side*14);
+        }
+      }
+    }
+  });
+
+  g.clearRect(0,0,W,H);
+  g.font = `bold ${cw*1.55}px Menlo, Consolas, monospace`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let row=0; row<rows; row++) for (let col=0; col<cols; col++){
+    const i = row*cols + col, p = color[i];
+    if (!p) continue;
+    let [h, sat, l, id] = p;
+    // светлая кромка там, где лепесток лежит поверх другого или на фоне
+    const rim = [col ? i-1 : -1, col<cols-1 ? i+1 : -1, i-cols, i+cols].some(q =>
+      !color[q] || (color[q][3] !== id && depth[q] < depth[i] - .015));
+    if (rim) { l = Math.min(88, l + 32); if (id < 100) sat = 90; }
+    g.fillStyle = `hsl(${h} ${sat}% ${l*.45}%)`;
+    g.fillRect(col*cw, row*ch, cw+.5, ch+.5);
+    g.fillStyle = `hsl(${h} ${sat}% ${Math.min(94, l+22)}%)`;
+    g.fillText(TEXT[(col + row*5) % TEXT.length], (col+.5)*cw, (row+.5)*ch);
+  }
+  gg.clearRect(0,0,W,H);
+  gg.drawImage(c, 0, 0, W, H);
+}
+
+let start;
+function frame(now){
+  start ??= now;
+  const t = (now - start)/1000;
+  const bloom = ease(Math.min(1, t/BLOOM_SECONDS));
+  draw(bloom, t*.45);
+  if (t > BLOOM_SECONDS) document.getElementById('t').className = 'on';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
