@@ -11,7 +11,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 p{position:fixed;left:0;right:0;bottom:calc(12% + env(safe-area-inset-bottom));margin:0;text-align:center;color:#ffd3e2;font:italic 28px Georgia,serif;opacity:0;transition:opacity 2s}
 p.on{opacity:1}
 
-#q{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;overflow:auto;background:radial-gradient(circle at 50% 30%,#3a0a22,#000 75%);color:#ffe3ee;font:18px/1.5 Georgia,serif}
+#q{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;overflow:auto;background:radial-gradient(circle at 50% 30%,#3a0a22,#000 75%);color:#ffe3ee;font:18px/1.5 Georgia,serif}
 #q h1{margin:0;font:italic 32px Georgia,serif;color:#ff8fba;text-shadow:0 0 18px #ff2f7d}
 button{font:18px Georgia,serif;color:#fff;background:linear-gradient(135deg,#ff4f8f,#a3164f);border:0;border-radius:30px;padding:14px 22px;width:min(300px,100%);box-shadow:0 0 18px #ff2f7d77}
 button:active{transform:scale(.96)}
@@ -144,8 +144,8 @@ function frame(now){
 
 // ===== МЕНЯЙ ТЕКСТЫ ЗДЕСЬ =====
 const LETTER = "Ты делаешь мои дни теплее. Спасибо, что ты есть. Я люблю тебя ❤️";
-const REASONS = ["За твою улыбку","За твой смех","За то, какая ты добрая","За то, что с тобой спокойно","За твои глаза","За то, что ты — это ты"];
-const COUPONS = ["🤗 Долгие обнимашки","🍕 Вкусный ужин за мой счёт","🎬 Фильм на твой выбор","💐 Настоящий букет","🙊 Одно желание без споров","🚶 Прогулка, куда захочешь"];
+const REASONS = ["За твою улыбку", "За твой смех", "За твои глаза", "За твой голос", "За то, какая ты добрая", "За то, что с тобой спокойно", "За то, что ты меня понимаешь", "За то, что умеешь поддержать", "За наши ночные разговоры", "За то, как ты смущаешься", "За твою искренность", "За то, что с тобой можно быть собой", "За твою заботу", "За твои милые сообщения", "За то, что поднимаешь мне настроение", "За то, что веришь в меня", "За то, что выбрала меня", "За то, что ты — это ты"];
+const COUPONS = ["Отлиз", "Подарочек в тг", "Няшится в дс", "Просмотр фильма на выбор на демке вместе", "Одно желание на выбор", "Обнимашечки по видеосвязи с камерой"];
 // ================================
 const q = document.getElementById('q'), gift = document.getElementById('gift');
 function screen(title, text, buttons){
