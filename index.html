@@ -8,13 +8,22 @@
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%}
 #glow{filter:blur(9px);opacity:.55}
-p{position:fixed;left:0;right:0;bottom:calc(9% + env(safe-area-inset-bottom));margin:0;text-align:center;color:#ffd3e2;font:italic 28px Georgia,serif;opacity:0;transition:opacity 2s}
+p{position:fixed;left:0;right:0;bottom:calc(12% + env(safe-area-inset-bottom));margin:0;text-align:center;color:#ffd3e2;font:italic 28px Georgia,serif;opacity:0;transition:opacity 2s}
 p.on{opacity:1}
+
+#q{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;overflow:auto;background:radial-gradient(circle at 50% 30%,#3a0a22,#000 75%);color:#ffe3ee;font:18px/1.5 Georgia,serif}
+#q h1{margin:0;font:italic 32px Georgia,serif;color:#ff8fba;text-shadow:0 0 18px #ff2f7d}
+button{font:18px Georgia,serif;color:#fff;background:linear-gradient(135deg,#ff4f8f,#a3164f);border:0;border-radius:30px;padding:14px 22px;width:min(300px,100%);box-shadow:0 0 18px #ff2f7d77}
+button:active{transform:scale(.96)}
+#gift{display:none;position:fixed;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(2% + env(safe-area-inset-bottom));width:220px}
+.h{position:fixed;font-size:40px;padding:8px;user-select:none}
+.words{position:fixed;inset:0;z-index:-1;overflow:hidden;opacity:.09;word-break:break-all;font:14px/1.8 monospace}
 </style>
 </head>
 <body>
 <canvas id="glow"></canvas><canvas id="c"></canvas>
 <p id="t">для тебя ❤️</p>
+<div id="q"></div><button id="gift">Мои подарки 🎁</button>
 <script>
 const TEXT = "я люблю тебя ";   // слова внутри цветка
 const BLOOM_SECONDS = 6;        // за сколько раскрывается
@@ -132,7 +141,63 @@ function frame(now){
   if (t > BLOOM_SECONDS) document.getElementById('t').className = 'on';
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+
+// ===== МЕНЯЙ ТЕКСТЫ ЗДЕСЬ =====
+const LETTER = "Ты делаешь мои дни теплее. Спасибо, что ты есть. Я люблю тебя ❤️";
+const REASONS = ["За твою улыбку","За твой смех","За то, какая ты добрая","За то, что с тобой спокойно","За твои глаза","За то, что ты — это ты"];
+const COUPONS = ["🤗 Долгие обнимашки","🍕 Вкусный ужин за мой счёт","🎬 Фильм на твой выбор","💐 Настоящий букет","🙊 Одно желание без споров","🚶 Прогулка, куда захочешь"];
+// ================================
+const q = document.getElementById('q'), gift = document.getElementById('gift');
+function screen(title, text, buttons){
+  q.style.display = 'flex';
+  q.innerHTML = '<div class="words">' + 'я люблю тебя ♥ '.repeat(220) + '</div><h1></h1><div></div>';
+  q.children[1].textContent = title; q.children[2].textContent = text;
+  for (const [label, fn] of buttons){
+    const b = document.createElement('button');
+    b.textContent = label; b.onclick = () => { navigator.vibrate?.(30); fn(b); };
+    q.appendChild(b);
+  }
+}
+const menu = () => screen("Привет, любимая 💌", "Я спрятал для тебя подарок. Пройди квест, чтобы его получить.", [["Начать квест ✨", level1]]);
+function level1(){
+  const no = () => screen("Не-а 🙈", "Подумай ещё разочек.", [["Попробовать снова", level1]]);
+  screen("Уровень 1 из 3", "Кто тут самая красивая?", [["Какая-то актриса",no],["Конечно я 💅",level2],["Не знаю",no]]);
+}
+function level2(){
+  let n = 0;
+  screen("Уровень 2 из 3", "Поймай 10 моих сердечек: 0 / 10", []);
+  const h = document.createElement('div'); h.className = 'h'; h.textContent = '💖'; q.appendChild(h);
+  const move = () => { h.style.left = 5+Math.random()*75+'%'; h.style.top = 30+Math.random()*55+'%'; };
+  h.onpointerdown = () => {
+    navigator.vibrate?.(30);
+    q.children[2].textContent = "Поймай 10 моих сердечек: " + (++n) + " / 10";
+    n < 10 ? move() : level3();
+  };
+  move();
+}
+function level3(){
+  screen("Уровень 3 из 3", "Ты меня любишь?", [["Да ❤️", win], ["Нет", b => {
+    b.style.position = 'fixed'; b.style.width = '110px';
+    b.style.left = Math.random()*65+'%'; b.style.top = 8+Math.random()*80+'%';
+  }]]);
+}
+const win = () => screen("Квест пройден! 🏆", "Ты справилась. Забирай свою награду.", [["Открыть подарок 🌹", () => {
+  q.style.display = 'none'; start = undefined;
+  if (!running) { running = true; requestAnimationFrame(frame); }
+  setTimeout(() => gift.style.display = 'block', 7000);
+}]]);
+let running = false, r = 0;
+const gifts = () => screen("Твои подарки 🎁", "Выбирай любой", [
+  ["💌 Письмо", () => screen("Тебе", LETTER, [["Назад", gifts]])],
+  ["💕 Почему я тебя люблю", reasons],
+  ["🎟 Купоны желаний", () => screen("Купоны", "Сделай скриншот и предъяви мне 😌", [...COUPONS.map(c => [c, b => b.textContent = "✅ " + c]), ["Назад", gifts]])],
+  ["🌹 К цветку", () => q.style.display = 'none']
+]);
+function reasons(){
+  screen("Причина №" + (r % REASONS.length + 1), REASONS[r % REASONS.length], [["Ещё ➡️", () => { r++; reasons(); }], ["Назад", gifts]]);
+}
+gift.onclick = gifts;
+menu();
 </script>
 </body>
 </html>
