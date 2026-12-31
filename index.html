@@ -191,11 +191,115 @@ const gifts = () => screen("Твои подарки 🎁", "Выбирай лю�
   ["💌 Письмо", () => screen("Тебе", LETTER, [["Назад", gifts]])],
   ["💕 Почему я тебя люблю", reasons],
   ["🎟 Купоны желаний", () => screen("Купоны", "Сделай скриншот и предъяви мне 😌", [...COUPONS.map(c => [c, b => b.textContent = "✅ " + c]), ["Назад", gifts]])],
+  ["✨ Ещё сюрпризы", () => more()],
   ["🌹 К цветку", () => q.style.display = 'none']
 ]);
 function reasons(){
   screen("Причина №" + (r % REASONS.length + 1), REASONS[r % REASONS.length], [["Ещё ➡️", () => { r++; reasons(); }], ["Назад", gifts]]);
 }
+// ===== НОВЫЕ РАЗДЕЛЫ: тексты и дату меняй здесь =====
+const START = "";  // дата начала отношений, например "2026-03-15"
+const OPEN_WHEN = [
+  ["😢 Когда грустно", "Я рядом, даже если далеко. Напиши мне, и я тебя выслушаю."],
+  ["🥺 Когда скучаешь", "Я тоже скучаю. Позвони мне, не стесняйся."],
+  ["😴 Когда не спится", "Закрой глаза и представь, что я тебя обнимаю. Сладких снов."],
+  ["😠 Когда злишься на меня", "Прости меня. Давай поговорим, ты мне важнее любой ссоры."],
+  ["🎉 Когда всё получилось", "Я знал, что ты сможешь! Горжусь тобой."]
+];
+const COMPLIMENTS = ["Ты невероятно красивая","У тебя самая тёплая улыбка","С тобой даже скучное интересно","Ты умница","Твой смех лучше любой песни","Ты моё любимое уведомление","Ты делаешь меня лучше","Мне с тобой очень повезло"];
+const DATES = ["🎬 Фильм на демке","🎮 Вечер в Roblox","🍜 Готовим одно блюдо по видеосвязи","🎧 Слушаем музыку вместе","🎨 Рисуем друг друга","❓ Вечер вопросов","⛏ Строим домик в игре","🌌 Ночной созвон до утра"];
+const pick = a => a[Math.random()*a.length|0];
+const back = ["⬅️ Назад", () => more()];
+
+const more = () => screen("Ещё сюрпризы ✨", "Что выберешь?", [
+  ["💌 Открой, когда…", openWhen],
+  ["🌸 Комплимент", () => compliment()],
+  ["🎡 Колесо свиданий", wheel],
+  ["🧠 Найди пару", memory],
+  ["💘 Измеритель любви", meter],
+  ["🌧 Дождь из сердец", rain],
+  ...(START ? [["📅 Мы вместе", together]] : []),
+  ["⬅️ Назад", gifts]
+]);
+
+function openWhen(){
+  screen("Открой, когда…", "Выбери своё настроение",
+    [...OPEN_WHEN.map(([name, text]) => [name, () => screen(name, text, [["⬅️ Назад", openWhen]])]), back]);
+}
+function compliment(){
+  screen("Для тебя 🌸", pick(COMPLIMENTS), [["Ещё!", compliment], back]);
+}
+function wheel(){
+  screen("Колесо свиданий 🎡", "Нажми и узнай, чем займёмся", [["Крутить", b => {
+    b.disabled = true;
+    let i = 0;
+    const out = q.children[2];
+    (function spin(){
+      if (!out.isConnected) return;
+      out.textContent = pick(DATES);
+      if (++i < 24) setTimeout(spin, 50 + i*i*.6);
+      else { navigator.vibrate?.(200); b.disabled = false; }
+    })();
+  }], back]);
+}
+function memory(){
+  screen("Найди пару 🧠", "Открой все пары", []);
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(320px,100%)';
+  const icons = ['💖','🌹','🧸','🍓','🌙','🎀'];
+  const cards = [...icons, ...icons].sort(() => Math.random() - .5);
+  let open = [], found = 0;
+  cards.forEach(icon => {
+    const b = document.createElement('button');
+    b.textContent = '❔';
+    b.style.cssText = 'width:100%;padding:14px 0;border-radius:14px;font-size:26px';
+    b.onclick = () => {
+      if (open.length === 2 || b.textContent !== '❔') return;
+      b.textContent = icon; open.push(b);
+      if (open.length < 2) return;
+      if (open[0].textContent === open[1].textContent){
+        open = [];
+        if (++found === icons.length) q.children[2].textContent = "Ты нашла все пары! Мы с тобой тоже пара 💞";
+      } else setTimeout(() => { open.forEach(x => x.textContent = '❔'); open = []; }, 700);
+    };
+    grid.appendChild(b);
+  });
+  q.appendChild(grid);
+  const b = document.createElement('button');
+  b.textContent = back[0]; b.onclick = back[1]; q.appendChild(b);
+}
+function meter(){
+  screen("Измеритель любви 💘", "Насколько сильно я тебя люблю?", [["Измерить", b => {
+    b.disabled = true;
+    let p = 0;
+    const out = q.children[2];
+    const timer = setInterval(() => {
+      if (!out.isConnected) return clearInterval(timer);
+      p += 7;
+      out.textContent = p + "%";
+      if (p > 300){ clearInterval(timer); out.textContent = "∞ Прибор сломался 🥹"; navigator.vibrate?.(300); }
+    }, 60);
+  }], back]);
+}
+function rain(){
+  screen("Лови любовь 🌧", "Нажимай на сердечки, они лопаются", [back]);
+  const box = q;
+  const marker = box.children[1];
+  const timer = setInterval(() => {
+    if (!marker.isConnected || box.style.display === 'none') return clearInterval(timer);
+    const h = document.createElement('div');
+    h.className = 'h'; h.textContent = pick(['💖','💕','💗','🌹','✨']);
+    h.style.left = Math.random()*85 + '%'; h.style.top = '-60px';
+    h.onpointerdown = () => h.remove();
+    box.appendChild(h);
+    h.animate([{transform:'translateY(0)'}, {transform:'translateY(110vh) rotate(360deg)'}], 4000).onfinish = () => h.remove();
+  }, 250);
+}
+function together(){
+  const days = Math.max(0, Math.floor((Date.now() - new Date(START)) / 864e5));
+  screen("Мы вместе 📅", "Уже " + days + " дн. И это только начало ❤️", [back]);
+}
+
 gift.onclick = gifts;
 menu();
 </script>
